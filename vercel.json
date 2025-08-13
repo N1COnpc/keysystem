@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/t/:slug", "destination": "/t.html?slug=:slug" }
+  ],
+  "buildCommand": "echo 'No build required for static files'",
+  "outputDirectory": "."
+}
