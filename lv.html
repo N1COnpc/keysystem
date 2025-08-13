@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Preparando verificación…</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    body{margin:0;background:#0e0f1a;color:#e6e6ff;font-family:Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}
+    .box{width:min(720px,92vw);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:28px;text-align:center}
+    h1{margin:0 0 6px;font-size:28px}
+    p{margin:8px 0 0;color:#b9c0d9}
+    .btn{margin-top:18px;display:inline-block;padding:12px 18px;border-radius:12px;color:#fff;text-decoration:none;
+      background:linear-gradient(90deg,#7c3aed,#06b6d4);font-weight:800}
+    .muted{font-size:13px;color:#9aa3c7;margin-top:10px}
+    .spinner{margin:14px auto 6px;width:32px;height:32px;border:3px solid rgba(255,255,255,.2);border-top-color:#7c3aed;border-radius:50%;animation:spin 1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Generando ruta de verificación</h1>
+    <div class="spinner"></div>
+    <p>Un momento… preparando Linkvertise</p>
+    <a id="fallback" class="btn" href="#" style="display:none">Abrir verificación</a>
+    <div class="muted">Si usas bloqueadores, desactívalos temporalmente para continuar.</div>
+  </div>
+
+  <!-- Script oficial de Linkvertise -->
+  <script src="https://publisher.linkvertise.com/cdn/linkvertise.js"></script>
+  <script>
+    // Tu Publisher ID de Linkvertise
+    const PUBLISHER_ID = 1381040; // cámbialo si corresponde
+
+    const params = new URLSearchParams(location.search);
+    const toParam = params.get("to");
+    if(!toParam){ document.querySelector("p").textContent = "Falta el destino."; throw new Error("Missing ?to"); }
+
+    // Enlace que el script reescribirá
+    const a = document.createElement("a");
+    a.id = "lv-link";
+    a.href = decodeURIComponent(toParam);
+    a.textContent = "Abrir verificación";
+    a.style.display = "none";
+    document.body.appendChild(a);
+
+    function initLV(){
+      try {
+        // Snippet solicitado
+        window.linkvertise(PUBLISHER_ID, { whitelist: [], blacklist: [""] });
+      } catch (e) {
+        // Esperar a que el script cargue
+      }
+    }
+    initLV();
+
+    const fallbackBtn = document.getElementById("fallback");
+    let tries = 0;
+    const iv = setInterval(() => {
+      tries++;
+      const href = a.getAttribute("href") || "";
+      const isLV = href.includes("linkvertise.com") || href.includes("linkvertise.net");
+      if (isLV) {
+        clearInterval(iv);
+        window.location.href = href;
+      } else if (tries % 5 === 0) {
+        initLV(); // reintento suave
+      } else if (tries > 50) { // ~5s
+        clearInterval(iv);
+        // Fallback: navega directo al destino (sin monetizar)
+        const cleanTo = decodeURIComponent(toParam);
+        fallbackBtn.href = cleanTo;
+        fallbackBtn.style.display = "inline-block";
+        document.querySelector("p").textContent = "No pudimos preparar Linkvertise automáticamente. Usa el botón:";
+      }
+    }, 100);
+  </script>
+</body>
+</html>

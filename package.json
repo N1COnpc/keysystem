@@ -1,0 +1,19 @@
+{
+    "name": "finder-keys-linkvertise",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Key System con flujo Linkvertise y Vercel KV",
+    "scripts": {
+      "dev": "vercel dev",
+      "build": "echo \"Vercel compila las funciones TS automáticamente\""
+    },
+         "dependencies": {
+       "@vercel/kv": "^1.0.1",
+       "@vercel/node": "^3.0.25"
+     },
+    "devDependencies": {
+      "@types/node": "^20.12.7",
+      "@vercel/node": "^3.0.25",
+      "typescript": "^5.4.5"
+    }
+  }
