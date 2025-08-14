@@ -98,27 +98,25 @@
     .copy-btn:hover{ transform:translateY(-1px); box-shadow:0 8px 24px rgba(124,58,237,.35); }
     .copy-btn:active{ transform:translateY(0); }
 
-    .info-box{
-      background:linear-gradient(135deg, rgba(124,58,237,.1), rgba(6,182,212,.1));
-      border:1px solid rgba(124,58,237,.3); border-radius:12px; padding:20px; margin:24px 0;
-      text-align:left;
-    }
-    .info-box h3{ margin:0 0 12px; font-size:16px; font-weight:600; color:var(--text); }
-    .info-box p{ margin:0; color:var(--muted); font-size:14px; line-height:1.5; }
-
     .back-btn{
       display:inline-flex; align-items:center; gap:8px; color:var(--muted); text-decoration:none;
-      font-size:14px; margin-top:24px; transition:color .2s ease;
+      font-weight:600; transition:color .2s ease;
     }
     .back-btn:hover{ color:var(--text); }
 
     .expired{
-      background:linear-gradient(135deg, rgba(239,68,68,.1), rgba(239,68,68,.05));
+      background:linear-gradient(135deg, rgba(239,68,68,.1), rgba(220,38,38,.1));
       border:1px solid rgba(239,68,68,.3); border-radius:12px; padding:24px; margin:24px 0;
-      text-align:center;
     }
-    .expired h3{ margin:0 0 12px; color:var(--red); font-size:18px; }
-    .expired p{ margin:0; color:var(--muted); }
+    .expired h3{ color:var(--red); margin:0 0 12px; }
+    .expired p{ color:var(--muted); margin:0; }
+
+    .instructions{
+      background:linear-gradient(135deg, rgba(37,99,235,.1), rgba(6,182,212,.1));
+      border:1px solid rgba(37,99,235,.3); border-radius:12px; padding:24px; margin:24px 0;
+    }
+    .instructions h3{ color:var(--blue); margin:0 0 12px; }
+    .instructions p{ color:var(--muted); margin:0; line-height:1.8; }
   </style>
 </head>
 <body>
@@ -132,16 +130,20 @@
     <main>
       <div class="card">
         <div class="card-body">
-          <div id="loading" class="loading"></div>
-          <div id="status" class="status pending">Verificando tu solicitud...</div>
-          
+          <div id="loading">
+            <div class="loading"></div>
+            <div class="status pending">Verificando tu solicitud...</div>
+          </div>
+
           <div id="key-container" style="display:none;">
-            <div class="key-display" id="key-display"></div>
+            <div class="key-display" id="key-display">
+              📋 Copiar clave
+            </div>
             <button class="copy-btn" onclick="copyKey()">
               📋 Copiar clave
             </button>
             
-            <div class="info-box">
+            <div class="instructions">
               <h3>📋 Instrucciones de uso</h3>
               <p>1. Copia la clave mostrada arriba<br>
               2. Abre Finder y ve a Configuración<br>
@@ -168,41 +170,63 @@
   </div>
 
   <script>
-    // Obtener slug de la URL
+    // Obtener token de la URL (Work.ink envía el token como parámetro)
     const urlParams = new URLSearchParams(window.location.search);
-    const slug = urlParams.get('slug');
+    const token = urlParams.get('token');
 
-    if (!slug) {
-      // Intentar obtener slug de la ruta si no está en query params
-      const pathSlug = window.location.pathname.split('/').pop();
-      if (pathSlug && pathSlug.length > 10) {
-        claimKey(pathSlug);
-      } else {
-        showError('No se proporcionó un slug válido');
-      }
+    if (!token) {
+      showError('No se proporcionó un token válido');
     } else {
-      claimKey(slug);
+      validateWorkinkToken(token);
     }
 
-    async function claimKey(slug) {
+    async function validateWorkinkToken(token) {
       try {
+        // Usar la API de validación de Work.ink
+        const response = await fetch(`https://work.ink/_api/v2/token/isValid/${token}?deleteToken=1`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        const data = await response.json();
+
+        if (data.valid) {
+          // Token válido, generar clave de Finder
+          generateFinderKey(token, data.info);
+        } else {
+          showError('Token inválido o expirado');
+        }
+      } catch (error) {
+        console.error('Error validando token:', error);
+        showError('Error de conexión. Inténtalo de nuevo.');
+      }
+    }
+
+    async function generateFinderKey(token, tokenInfo) {
+      try {
+        // Generar clave usando nuestro sistema
         const response = await fetch('/api/temp/claim', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ slug })
+          body: JSON.stringify({ 
+            slug: token, // Usar el token como slug
+            workinkInfo: tokenInfo 
+          })
         });
 
         const data = await response.json();
 
-        if (response.ok && data.success) {
+        if (response.ok && data.ok) {
           showKey(data.key);
         } else {
-          showError(data.message || 'Error al reclamar la clave');
+          showError(data.error || 'Error al generar la clave');
         }
       } catch (error) {
-        console.error('Error:', error);
+        console.error('Error generando clave:', error);
         showError('Error de conexión. Inténtalo de nuevo.');
       }
     }

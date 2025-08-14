@@ -35,19 +35,18 @@
       throw new Error("Missing ?to"); 
     }
 
-    // Tu Work.ink ID - cámbialo por tu ID real
-    const WORKINK_ID = "tu-workink-id"; // Reemplaza con tu ID real de Work.ink
+    // Tu Work.ink ID real
+    const WORKINK_ID = "d3a2713a58134ea5";
 
-    // Enlace que se redirigirá
-    const destinationUrl = decodeURIComponent(toParam);
+    // Usar el endpoint de token de Work.ink
+    const tokenUrl = "https://work.ink/token";
 
     function redirectToWorkink() {
       try {
-        // Work.ink usa un formato simple: https://work.ink/[ID]/[URL_ENCODED]
-        const encodedUrl = encodeURIComponent(destinationUrl);
-        const workinkUrl = `https://work.ink/${WORKINK_ID}/${encodedUrl}`;
+        // Work.ink con el endpoint de token
+        const workinkUrl = `https://work.ink/${WORKINK_ID}/${encodeURIComponent(tokenUrl)}`;
         
-        console.log("Redirecting to Work.ink:", workinkUrl);
+        console.log("Redirecting to Work.ink token system:", workinkUrl);
         window.location.href = workinkUrl;
       } catch (e) {
         console.error("Work.ink redirect error:", e);
@@ -57,7 +56,7 @@
 
     function showFallback() {
       const fallbackBtn = document.getElementById("fallback");
-      fallbackBtn.href = destinationUrl;
+      fallbackBtn.href = decodeURIComponent(toParam);
       fallbackBtn.style.display = "inline-block";
       document.querySelector("p").textContent = "No pudimos preparar Work.ink automáticamente. Usa el botón:";
       document.querySelector(".spinner").style.display = "none";
