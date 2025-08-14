@@ -132,7 +132,7 @@
         <div class="card-body">
           <div id="loading">
             <div class="loading"></div>
-            <div class="status pending">Verificando tu solicitud...</div>
+            <div class="status pending">Generando tu clave...</div>
           </div>
 
           <div id="key-container" style="display:none;">
@@ -154,8 +154,8 @@
 
           <div id="error-container" style="display:none;">
             <div class="expired">
-              <h3>❌ Enlace expirado o inválido</h3>
-              <p>Este enlace ya no es válido o ha expirado. Por favor, solicita una nueva clave.</p>
+              <h3>❌ Error generando la clave</h3>
+              <p>No se pudo generar la clave. Por favor, intenta de nuevo.</p>
             </div>
           </div>
         </div>
@@ -170,38 +170,27 @@
   </div>
 
   <script>
-    // Obtener slug de la URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const slug = urlParams.get('slug');
+    // Generar clave automáticamente al cargar la página
+    window.addEventListener('load', generateKey);
 
-    if (!slug) {
-      // Intentar obtener slug de la ruta si no está en query params
-      const pathSlug = window.location.pathname.split('/').pop();
-      if (pathSlug && pathSlug.length > 10) {
-        claimKey(pathSlug);
-      } else {
-        showError('No se proporcionó un slug válido');
-      }
-    } else {
-      claimKey(slug);
-    }
-
-    async function claimKey(slug) {
+    async function generateKey() {
+      console.log("Generating key...");
       try {
-        const response = await fetch('/api/temp/claim', {
+        const response = await fetch('/api/generate-key', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ slug })
+          }
         });
 
+        console.log("API response status:", response.status);
         const data = await response.json();
+        console.log("API response data:", data);
 
-        if (response.ok && data.ok) {
+        if (response.ok && data.success) {
           showKey(data.key);
         } else {
-          showError(data.error || 'Error al reclamar la clave');
+          showError(data.error || 'Error generando la clave');
         }
       } catch (error) {
         console.error('Error:', error);
@@ -210,6 +199,7 @@
     }
 
     function showKey(key) {
+      console.log("Showing key:", key);
       document.getElementById('loading').style.display = 'none';
       document.getElementById('status').innerHTML = '¡Clave generada exitosamente!';
       document.getElementById('status').className = 'status success';
@@ -218,6 +208,7 @@
     }
 
     function showError(message) {
+      console.log("Showing error:", message);
       document.getElementById('loading').style.display = 'none';
       document.getElementById('status').innerHTML = message;
       document.getElementById('status').className = 'status error';
