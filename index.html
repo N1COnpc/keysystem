@@ -168,14 +168,26 @@
 
     async function openWorkink(){
       try {
+        // Mostrar estado de generación
+        const btn = document.querySelector('.cta');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⏳ Generando link...';
+        btn.disabled = true;
+        
         const r = await fetch("/api/temp/create?method=workink", { method: "POST" });
         if (!r.ok) throw new Error("No se pudo crear el enlace temporal");
         const data = await r.json();
         
-        // Redirigir a Work.ink
+        // Restaurar botón y redirigir
+        btn.innerHTML = originalText;
+        btn.disabled = false;
         window.location.href = `/workink?to=${encodeURIComponent(data.to)}`;
       } catch (e) {
         console.error(e);
+        // Restaurar botón en caso de error
+        const btn = document.querySelector('.cta');
+        btn.innerHTML = '💎 Verificar con Work.ink';
+        btn.disabled = false;
         alert("Error creando el enlace temporal. Inténtalo de nuevo.");
       }
     }

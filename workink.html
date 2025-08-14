@@ -112,9 +112,14 @@
     }
     .steps h3{ color:var(--violet); margin:0 0 12px; }
     .steps ol{ color:var(--muted); margin:0; padding-left:20px; line-height:1.8; }
-    .steps li{ margin:8px 0; }
+         .steps li{ margin:8px 0; }
 
-    /* Solo mostrar en PC */
+     #progress {
+       transition: all 0.3s ease;
+       font-family: "JetBrains Mono", monospace;
+     }
+
+     /* Solo mostrar en PC */
     @media (max-width: 767px) {
       .container {
         display: none;
@@ -148,10 +153,13 @@
         <div class="card-body">
           <div class="workink-icon">💎</div>
           
-          <div id="loading-container">
-            <div class="loading"></div>
-            <div id="status" class="status pending">Preparando verificación...</div>
-          </div>
+                     <div id="loading-container">
+             <div class="loading"></div>
+             <div id="status" class="status pending">Generando link de Work.ink...</div>
+             <div id="progress" style="margin-top: 16px; color: var(--muted); font-size: 14px;">
+               ⏳ Creando enlace temporal... ⏳ Conectando con Work.ink...
+             </div>
+           </div>
 
           <div id="redirect-container" style="display:none;">
             <div class="info-box">
@@ -218,6 +226,14 @@
           throw new Error('URL de destino no encontrada');
         }
 
+        // Simular progreso de generación
+        const progress = document.getElementById('progress');
+        progress.innerHTML = '⏳ Creando enlace temporal...';
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        progress.innerHTML = '⏳ Conectando con Work.ink...';
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
         // Obtener el enlace de Work.ink desde la API
         const response = await fetch('/api/temp/create?method=workink', {
           method: 'POST',
@@ -231,6 +247,9 @@
         }
 
         const data = await response.json();
+        
+        progress.innerHTML = '✅ ¡Link generado exitosamente!';
+        await new Promise(resolve => setTimeout(resolve, 500));
         
         // Mostrar botón de redirección
         document.getElementById('loading-container').style.display = 'none';
