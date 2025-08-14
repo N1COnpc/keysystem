@@ -48,6 +48,7 @@ app.use((req, res, next) => {
     'http://localhost:3000',
     'https://keysystem-fyrn-rnvc22b7e-nicos-projects-d7cc07a3.vercel.app',
     'https://keysystem-fyrn-dim9dalgp-nicos-projects-d7cc07a3.vercel.app',
+    'https://keysystem-fyrn.vercel.app',
     'https://keysystem.vercel.app'
   ];
   
