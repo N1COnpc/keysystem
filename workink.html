@@ -218,17 +218,27 @@
           throw new Error('URL de destino no encontrada');
         }
 
-        // Simular preparación de verificación
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        // Obtener el enlace de Work.ink desde la API
+        const response = await fetch('/api/temp/create?method=workink', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Error creando enlace de Work.ink');
+        }
+
+        const data = await response.json();
         
         // Mostrar botón de redirección
         document.getElementById('loading-container').style.display = 'none';
         document.getElementById('redirect-container').style.display = 'block';
         
-        // Configurar enlace de Work.ink
+        // Configurar enlace de Work.ink real
         const workinkLink = document.getElementById('workink-link');
-        const workinkUrl = `https://work.ink/verify?redirect=${encodeURIComponent(window.location.origin + to)}`;
-        workinkLink.href = workinkUrl;
+        workinkLink.href = data.workinkUrl;
         
         // Actualizar estado
         document.getElementById('status').textContent = '¡Verificación lista!';

@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const axios = require('axios');
 const app = express();
 
 // Middleware de seguridad
@@ -109,6 +110,49 @@ function generateSlug(length = 12) {
   return result;
 }
 
+// Función para crear enlace de Work.ink
+async function createWorkinkLink(destination) {
+  try {
+    const workinkApiKey = process.env.WORKINK_API_KEY;
+    if (!workinkApiKey) {
+      throw new Error('WORKINK_API_KEY no configurada');
+    }
+
+    const customSlug = generateSlug(8);
+    
+    const options = {
+      method: 'POST',
+      url: 'https://dashboard.work.ink/_api/v1/link',
+      headers: {
+        'X-Api-Key': workinkApiKey,
+        'Content-Type': 'application/json'
+      },
+      data: {
+        title: 'Finder Key - Verificación',
+        link_description: 'Completa la verificación para obtener tu clave de Finder',
+        destination: destination,
+        f_domain: 'work.ink',
+        custom: customSlug,
+        youtube_video_id: ''
+      }
+    };
+
+    const response = await axios.request(options);
+    return {
+      success: true,
+      workinkUrl: `https://work.ink/${customSlug}`,
+      customSlug: customSlug,
+      data: response.data
+    };
+  } catch (error) {
+    console.error('Error creating Work.ink link:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+}
+
 // Limpiar enlaces expirados cada 5 minutos
 setInterval(() => {
   const now = Date.now();
@@ -156,7 +200,7 @@ app.post('/api/key', (req, res) => {
 });
 
 // API para crear enlace temporal
-app.post('/api/temp/create', (req, res) => {
+app.post('/api/temp/create', async (req, res) => {
   try {
     const method = req.query.method || 'direct';
     
@@ -182,6 +226,34 @@ app.post('/api/temp/create', (req, res) => {
     
     const to = `${req.protocol}://${req.get('host')}/t/${slug}`;
     
+    // Si es método workink, crear enlace de Work.ink
+    if (method === 'workink') {
+      const workinkResult = await createWorkinkLink(to);
+      
+      if (workinkResult.success) {
+        // Guardar información del enlace de Work.ink
+        tempLinks.set(slug, {
+          ...tempLinks.get(slug),
+          workinkUrl: workinkResult.workinkUrl,
+          workinkSlug: workinkResult.customSlug
+        });
+        
+        return res.json({
+          slug: slug,
+          to: to,
+          workinkUrl: workinkResult.workinkUrl,
+          expiresAt: expiresAt,
+          method: method
+        });
+      } else {
+        // Si falla Work.ink, devolver error
+        return res.status(500).json({
+          error: "Error creando enlace de Work.ink: " + workinkResult.error
+        });
+      }
+    }
+    
+    // Para otros métodos, devolver enlace normal
     res.json({
       slug: slug,
       to: to,
