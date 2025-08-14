@@ -1,9 +1,19 @@
 {
-  "rewrites": [
-    { "source": "/t/:slug", "destination": "/t.html?slug=:slug" },
-    { "source": "/t", "destination": "/index.html" },
-    { "source": "/workink", "destination": "/workink.html" }
+  "version": 2,
+  "builds": [
+    {
+      "src": "api.js",
+      "use": "@vercel/node"
+    }
   ],
-  "buildCommand": "echo 'No build required for static files'",
-  "outputDirectory": "."
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/api.js"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/api.js"
+    }
+  ]
 }
