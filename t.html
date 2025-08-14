@@ -176,7 +176,7 @@
     async function generateKey() {
       console.log("Generating key...");
       try {
-        const response = await fetch('/api/generate-key', {
+        const response = await fetch('/api/key', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
