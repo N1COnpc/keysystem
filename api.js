@@ -114,20 +114,13 @@ function generateSlug(length = 12) {
 // Función para crear enlace de Work.ink
 async function createWorkinkLink(destination) {
   try {
-    const workinkApiKey = process.env.WORKINK_API_KEY;
-    console.log('WORKINK_API_KEY:', workinkApiKey ? 'Configurada' : 'NO configurada');
-    
-    if (!workinkApiKey) {
-      throw new Error('WORKINK_API_KEY no configurada');
-    }
-
     const customSlug = generateSlug(8);
     
     const options = {
       method: 'POST',
       url: 'https://dashboard.work.ink/_api/v1/link',
       headers: {
-        'X-Api-Key': workinkApiKey,
+        'X-Api-Key': '9b9b6545-a135-48d0-b294-ad0b1feae741',
         'Content-Type': 'application/json'
       },
       data: {
@@ -140,6 +133,12 @@ async function createWorkinkLink(destination) {
       }
     };
 
+    console.log('🔧 Datos enviados a Work.ink:', {
+      url: options.url,
+      destination: destination,
+      customSlug: customSlug
+    });
+
     console.log('Enviando petición a Work.ink API...');
     const response = await axios.request(options);
     console.log('Respuesta de Work.ink:', response.data);
@@ -151,10 +150,14 @@ async function createWorkinkLink(destination) {
       data: response.data
     };
   } catch (error) {
-    console.error('Error creating Work.ink link:', error.response?.data || error.message);
+    console.error('❌ Error completo de Work.ink:', error);
+    console.error('❌ Error response:', error.response?.data);
+    console.error('❌ Error status:', error.response?.status);
+    console.error('❌ Error message:', error.message);
+    
     return {
       success: false,
-      error: error.response?.data?.message || error.message
+      error: error.response?.data?.message || error.response?.data?.error || error.message
     };
   }
 }
@@ -208,10 +211,13 @@ app.post('/api/key', (req, res) => {
 // API para crear enlace temporal
 app.post('/api/temp/create', async (req, res) => {
   try {
+    console.log('🔍 API /api/temp/create llamada');
     const method = req.query.method || 'direct';
+    console.log('📋 Método solicitado:', method);
     
     // Validar método
     if (!['direct', 'linkvertise', 'workink'].includes(method)) {
+      console.log('❌ Método inválido:', method);
       return res.status(400).json({
         error: "Método no válido"
       });
@@ -234,9 +240,12 @@ app.post('/api/temp/create', async (req, res) => {
     
     // Si es método workink, crear enlace de Work.ink
     if (method === 'workink') {
+      console.log('💎 Iniciando creación de enlace Work.ink...');
       const workinkResult = await createWorkinkLink(to);
+      console.log('📊 Resultado Work.ink:', workinkResult);
       
       if (workinkResult.success) {
+        console.log('✅ Enlace Work.ink creado exitosamente');
         // Guardar información del enlace de Work.ink
         tempLinks.set(slug, {
           ...tempLinks.get(slug),
@@ -252,6 +261,7 @@ app.post('/api/temp/create', async (req, res) => {
           method: method
         });
       } else {
+        console.log('❌ Error en Work.ink:', workinkResult.error);
         // Si falla Work.ink, devolver error
         return res.status(500).json({
           error: "Error creando enlace de Work.ink: " + workinkResult.error
