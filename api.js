@@ -114,6 +114,8 @@ function generateSlug(length = 12) {
 async function createWorkinkLink(destination) {
   try {
     const workinkApiKey = process.env.WORKINK_API_KEY;
+    console.log('WORKINK_API_KEY:', workinkApiKey ? 'Configurada' : 'NO configurada');
+    
     if (!workinkApiKey) {
       throw new Error('WORKINK_API_KEY no configurada');
     }
@@ -137,7 +139,10 @@ async function createWorkinkLink(destination) {
       }
     };
 
+    console.log('Enviando petición a Work.ink API...');
     const response = await axios.request(options);
+    console.log('Respuesta de Work.ink:', response.data);
+    
     return {
       success: true,
       workinkUrl: `https://work.ink/${customSlug}`,
@@ -145,10 +150,10 @@ async function createWorkinkLink(destination) {
       data: response.data
     };
   } catch (error) {
-    console.error('Error creating Work.ink link:', error);
+    console.error('Error creating Work.ink link:', error.response?.data || error.message);
     return {
       success: false,
-      error: error.message
+      error: error.response?.data?.message || error.message
     };
   }
 }
@@ -450,6 +455,16 @@ app.get('/t/:slug', validatePageAccess, (req, res) => {
 
 app.get('/workink', validatePageAccess, (req, res) => {
   res.sendFile(path.join(__dirname, 'workink.html'));
+});
+
+// Endpoint de prueba para verificar configuración
+app.get('/api/test-config', (req, res) => {
+  const workinkApiKey = process.env.WORKINK_API_KEY;
+  res.json({
+    workinkConfigured: !!workinkApiKey,
+    workinkKeyLength: workinkApiKey ? workinkApiKey.length : 0,
+    environment: process.env.NODE_ENV || 'development'
+  });
 });
 
 // Middleware de manejo de errores
