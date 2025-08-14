@@ -1,5 +1,4 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import crypto from "crypto";
 
 function generateKey(length = 32) {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -26,17 +25,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const now = Date.now();
     const expiresAt = now + 24 * 60 * 60 * 1000; // 24 horas
 
-    // Guardar en KV (opcional, para validación posterior)
-    const { kv } = await import("@vercel/kv");
-    const keyHash = crypto.createHash('sha256').update(key).digest('hex');
-    const kvKey = `key:${keyHash}`;
-    
-    await kv.set(kvKey, {
-      key: key,
-      createdAt: now,
-      expiresAt: expiresAt,
-      status: "active"
-    }, { ex: 24 * 60 * 60 }); // 24 horas TTL
+    // Por ahora, no guardamos en KV para evitar errores
+    console.log("Generated key:", key);
 
     return res.status(200).json({
       success: true,
