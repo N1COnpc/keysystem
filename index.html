@@ -17,6 +17,7 @@
       --muted:#aab1c5;
       --violet:#7c3aed;
       --cyan:#06b6d4;
+      --orange:#f59e0b;
       --card-border: rgba(255,255,255,0.12);
       --shadow: 0 10px 30px rgba(0,0,0,0.45);
       --radius: 16px;
@@ -57,7 +58,7 @@
     }
     .sub{ color:var(--muted); font-size:clamp(14px,2.2vw,18px); max-width:820px; margin:0 auto; }
 
-    .grid{ margin-top:42px; display:grid; grid-template-columns:repeat(1,1fr); gap:24px; }
+    .grid{ margin-top:42px; display:grid; grid-template-columns:repeat(auto-fit, minmax(400px, 1fr)); gap:24px; }
 
     .card{
       position:relative; background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
@@ -80,16 +81,25 @@
       padding:6px 10px; border-radius:8px; color:#0e1020; background:linear-gradient(90deg, #f7f7ff, #cfe9ff);
       font-weight:700; box-shadow:0 6px 16px rgba(0,0,0,.35);
     }
+    .badge.workink{
+      background:linear-gradient(90deg, #fff7ed, #fed7aa);
+      color:#451a03;
+    }
     .icon{
       width:56px; height:56px; border-radius:14px; display:grid; place-items:center; margin-bottom:16px;
       background:radial-gradient(circle at 30% 30%, rgba(124,58,237,.45), rgba(6,182,212,.35));
       box-shadow:inset 0 0 40px rgba(124,58,237,.4), 0 8px 24px rgba(6,182,212,.25);
       color:#e8f7ff; font-size:24px;
     }
+    .icon.workink{
+      background:radial-gradient(circle at 30% 30%, rgba(245,158,11,.45), rgba(251,191,36,.35));
+      box-shadow:inset 0 0 40px rgba(245,158,11,.4), 0 8px 24px rgba(251,191,36,.25);
+    }
     h3{ margin:8px 0 10px; font-size:22px; font-weight:800; letter-spacing:-.01em; }
     ul{ list-style:none; padding:0; margin:16px 0 0; color:#cbd3f1; }
     li{ display:flex; gap:10px; align-items:center; margin:10px 0; font-size:15px; }
     .dot{ width:8px; height:8px; border-radius:999px; background:linear-gradient(90deg, var(--violet), var(--cyan)); box-shadow:0 0 8px rgba(124,58,237,.8); flex:0 0 auto; }
+    .dot.workink{ background:linear-gradient(90deg, var(--orange), #fbbf24); box-shadow:0 0 8px rgba(245,158,11,.8); }
 
     .cta{
       display:block; width:100%; text-align:center; border:none; color:white; font-weight:800; font-size:16px;
@@ -99,6 +109,10 @@
       transition:filter .2s ease, transform .2s ease;
     }
     .cta:hover{ filter:brightness(1.06); transform:translateY(-1px); }
+    .cta.workink{
+      background:linear-gradient(90deg, var(--orange), #fbbf24);
+      box-shadow:0 8px 24px rgba(245,158,11,.35), 0 8px 24px rgba(251,191,36,.25);
+    }
 
     footer{ margin-top:44px; color:#9aa3c7; text-align:center; font-size:14px; }
     footer a{ color:#cfe3ff; text-decoration:none; }
@@ -107,14 +121,25 @@
     .note{
       margin-top: 12px; text-align:center; color: #9aa3c7; font-size: 13px;
     }
+
+    /* Solo mostrar Work.ink en PC */
+    .workink-card {
+      display: none;
+    }
+    
+    @media (min-width: 768px) {
+      .workink-card {
+        display: block;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="eyebrow">Método activo • Directo</div>
+      <div class="eyebrow">Métodos disponibles • Directo + Work.ink</div>
       <h1>Consigue tu <span class="h1-accent">Clave Finder</span></h1>
-      <p class="sub">Flujo directo: creamos un enlace temporal y recibes tu clave única.</p>
+      <p class="sub">Elige tu método preferido: acceso directo o verificación con Work.ink (solo PC).</p>
     </header>
 
     <main class="grid" role="list">
@@ -130,8 +155,25 @@
           </ul>
         </div>
         <div class="card-footer">
-          <button class="cta" onclick="openMethod()">Obtener clave directamente</button>
+          <button class="cta" onclick="openMethod('direct')">Obtener clave directamente</button>
           <div class="note">Al continuar, crearemos un enlace temporal válido por 10 minutos.</div>
+        </div>
+      </article>
+
+      <article class="card workink-card" role="listitem" aria-labelledby="title-workink">
+        <div class="badge workink">Work.ink</div>
+        <div class="card-body">
+          <div class="icon workink" aria-hidden="true">💎</div>
+          <h3 id="title-workink">Verificación Work.ink</h3>
+          <ul>
+            <li><span class="dot workink" aria-hidden="true"></span>Verificación rápida</li>
+            <li><span class="dot workink" aria-hidden="true"></span>Gana dinero</li>
+            <li><span class="dot workink" aria-hidden="true"></span>Solo disponible en PC</li>
+          </ul>
+        </div>
+        <div class="card-footer">
+          <button class="cta workink" onclick="openMethod('workink')">Verificar con Work.ink</button>
+          <div class="note">Completa la verificación y gana dinero mientras obtienes tu clave.</div>
         </div>
       </article>
     </main>
@@ -144,13 +186,19 @@
   <script>
     document.getElementById("y").textContent = new Date().getFullYear();
 
-    async function openMethod(){
+    async function openMethod(method){
       try {
-        const r = await fetch("/api/temp/create?method=direct", { method: "POST" });
+        const r = await fetch(`/api/temp/create?method=${method}`, { method: "POST" });
         if (!r.ok) throw new Error("No se pudo crear el enlace temporal");
         const data = await r.json();
-        // Redirigir directamente a la página de claim
-        window.location.href = data.to;
+        
+        if (method === 'workink') {
+          // Redirigir a Work.ink
+          window.location.href = `/workink?to=${encodeURIComponent(data.to)}`;
+        } else {
+          // Redirigir directamente a la página de claim
+          window.location.href = data.to;
+        }
       } catch (e) {
         console.error(e);
         alert("Error creando el enlace temporal. Inténtalo de nuevo.");

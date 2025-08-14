@@ -2,9 +2,85 @@ const express = require('express');
 const path = require('path');
 const app = express();
 
-// Middleware
-app.use(express.json());
+// Middleware de seguridad
+app.use(express.json({ limit: '10kb' })); // Limitar tamaño de JSON
 app.use(express.static('.'));
+
+// Rate limiting simple en memoria
+const rateLimit = new Map();
+const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minuto
+const RATE_LIMIT_MAX = 10; // Máximo 10 peticiones por minuto
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const userRequests = rateLimit.get(ip) || [];
+  
+  // Limpiar peticiones antiguas
+  const recentRequests = userRequests.filter(time => now - time < RATE_LIMIT_WINDOW);
+  
+  if (recentRequests.length >= RATE_LIMIT_MAX) {
+    return false;
+  }
+  
+  recentRequests.push(now);
+  rateLimit.set(ip, recentRequests);
+  return true;
+}
+
+// Middleware de rate limiting
+app.use((req, res, next) => {
+  const ip = req.ip || req.connection.remoteAddress || req.headers['x-forwarded-for'];
+  
+  if (!checkRateLimit(ip)) {
+    return res.status(429).json({
+      error: "Demasiadas peticiones. Inténtalo de nuevo en 1 minuto."
+    });
+  }
+  
+  next();
+});
+
+// CORS protection
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  const allowedOrigins = [
+    'http://localhost:3000',
+    'https://keysystem-fyrn-rnvc22b7e-nicos-projects-d7cc07a3.vercel.app',
+    'https://keysystem.vercel.app'
+  ];
+  
+  if (origin && !allowedOrigins.includes(origin)) {
+    return res.status(403).json({
+      error: "Origen no permitido"
+    });
+  }
+  
+  res.header('Access-Control-Allow-Origin', origin || '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  
+  // Headers de seguridad
+  res.header('X-Content-Type-Options', 'nosniff');
+  res.header('X-Frame-Options', 'DENY');
+  res.header('X-XSS-Protection', '1; mode=block');
+  res.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.header('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+  
+  next();
+});
+
+// Validación de entrada
+function validateSlug(slug) {
+  return slug && typeof slug === 'string' && slug.length >= 8 && slug.length <= 20 && /^[a-zA-Z0-9]+$/.test(slug);
+}
+
+function validateKey(key) {
+  return key && typeof key === 'string' && key.length === 32 && /^[A-Z0-9]+$/.test(key);
+}
 
 // Base de datos temporal en memoria
 const tempLinks = new Map();
@@ -43,6 +119,15 @@ setInterval(() => {
       claimedKeys.delete(key);
     }
   }
+  // Limpiar rate limiting cada 5 minutos
+  for (const [ip, requests] of rateLimit.entries()) {
+    const recentRequests = requests.filter(time => now - time < RATE_LIMIT_WINDOW);
+    if (recentRequests.length === 0) {
+      rateLimit.delete(ip);
+    } else {
+      rateLimit.set(ip, recentRequests);
+    }
+  }
 }, 5 * 60 * 1000);
 
 // API Routes
@@ -71,6 +156,14 @@ app.post('/api/key', (req, res) => {
 app.post('/api/temp/create', (req, res) => {
   try {
     const method = req.query.method || 'direct';
+    
+    // Validar método
+    if (!['direct', 'linkvertise', 'workink'].includes(method)) {
+      return res.status(400).json({
+        error: "Método no válido"
+      });
+    }
+    
     const slug = generateSlug(12);
     const now = Date.now();
     const expiresAt = now + 10 * 60 * 1000; // 10 minutos
@@ -80,7 +173,8 @@ app.post('/api/temp/create', (req, res) => {
       status: 'pending',
       method: method,
       createdAt: now,
-      expiresAt: expiresAt
+      expiresAt: expiresAt,
+      ip: req.ip || req.connection.remoteAddress
     });
     
     const to = `${req.protocol}://${req.get('host')}/t/${slug}`;
@@ -104,9 +198,10 @@ app.post('/api/temp/claim', (req, res) => {
   try {
     const { slug } = req.body;
     
-    if (!slug) {
+    // Validar slug
+    if (!validateSlug(slug)) {
       return res.status(400).json({
-        error: "Slug requerido"
+        error: "Slug inválido"
       });
     }
     
@@ -122,6 +217,12 @@ app.post('/api/temp/claim', (req, res) => {
       return res.status(409).json({
         error: "Ya fue reclamado"
       });
+    }
+    
+    // Verificar IP (opcional, para mayor seguridad)
+    const clientIP = req.ip || req.connection.remoteAddress;
+    if (tempData.ip && tempData.ip !== clientIP) {
+      console.warn(`IP mismatch for slug ${slug}: ${tempData.ip} vs ${clientIP}`);
     }
     
     // Generar clave única
@@ -140,7 +241,8 @@ app.post('/api/temp/claim', (req, res) => {
       slug: slug,
       claimedAt: now,
       expiresAt: expiresAt,
-      copied: false
+      copied: false,
+      ip: clientIP
     });
     
     res.json({
@@ -163,9 +265,10 @@ app.post('/api/temp/copied', (req, res) => {
   try {
     const { key } = req.body;
     
-    if (!key) {
+    // Validar clave
+    if (!validateKey(key)) {
       return res.status(400).json({
-        error: "Clave requerida"
+        error: "Clave inválida"
       });
     }
     
@@ -204,10 +307,11 @@ app.post('/api/temp/copied', (req, res) => {
 app.post('/api/validate-key', (req, res) => {
   const { key } = req.body;
   
-  if (!key) {
+  // Validar clave
+  if (!validateKey(key)) {
     return res.status(400).json({
       success: false,
-      error: "Clave requerida"
+      error: "Clave inválida"
     });
   }
 
@@ -227,24 +331,58 @@ app.post('/api/validate-key', (req, res) => {
   });
 });
 
-// Servir archivos estáticos
-app.get('/', (req, res) => {
+// Middleware de seguridad para rutas de páginas
+function validatePageAccess(req, res, next) {
+  const userAgent = req.headers['user-agent'];
+  
+  // Bloquear bots maliciosos
+  if (userAgent && (
+    userAgent.includes('bot') || 
+    userAgent.includes('crawler') || 
+    userAgent.includes('spider') ||
+    userAgent.includes('scraper')
+  )) {
+    return res.status(403).send('Acceso denegado');
+  }
+  
+  next();
+}
+
+// Servir archivos estáticos con validación
+app.get('/', validatePageAccess, (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-app.get('/t', (req, res) => {
+app.get('/t', validatePageAccess, (req, res) => {
   res.sendFile(path.join(__dirname, 't.html'));
 });
 
-app.get('/t/:slug', (req, res) => {
+app.get('/t/:slug', validatePageAccess, (req, res) => {
   const slug = req.params.slug;
-  const tempData = tempLinks.get(slug);
   
+  // Validar slug en la URL
+  if (!validateSlug(slug)) {
+    return res.status(404).sendFile(path.join(__dirname, 'expired.html'));
+  }
+  
+  const tempData = tempLinks.get(slug);
   if (!tempData || tempData.status !== 'pending') {
     return res.status(404).sendFile(path.join(__dirname, 'expired.html'));
   }
   
   res.sendFile(path.join(__dirname, 't.html'));
+});
+
+app.get('/workink', validatePageAccess, (req, res) => {
+  res.sendFile(path.join(__dirname, 'workink.html'));
+});
+
+// Middleware de manejo de errores
+app.use((err, req, res, next) => {
+  console.error('Error:', err);
+  res.status(500).json({
+    error: "Error interno del servidor"
+  });
 });
 
 // Puerto

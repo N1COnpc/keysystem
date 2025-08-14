@@ -1,66 +1,246 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Preparando verificación…</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verificación Work.ink — Finder</title>
+  <meta name="description" content="Completa la verificación Work.ink para obtener tu clave." />
+
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+
   <style>
-    body{margin:0;background:#0e0f1a;color:#e6e6ff;font-family:Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}
-    .box{width:min(720px,92vw);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
-      border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:28px;text-align:center}
-    h1{margin:0 0 6px;font-size:28px}
-    p{margin:8px 0 0;color:#b9c0d9}
-    .btn{margin-top:18px;display:inline-block;padding:12px 18px;border-radius:12px;color:#fff;text-decoration:none;
-      background:linear-gradient(90deg,#7c3aed,#06b6d4);font-weight:800}
-    .muted{font-size:13px;color:#9aa3c7;margin-top:10px}
-    .spinner{margin:14px auto 6px;width:32px;height:32px;border:3px solid rgba(255,255,255,.2);border-top-color:#7c3aed;border-radius:50%;animation:spin 1s linear infinite}
-    @keyframes spin{to{transform:rotate(360deg)}}
+    :root{
+      --bg-0:#0b0b12;
+      --bg-1:#0e0f1a;
+      --grid:#1a1b2a;
+      --text:#e6e6ff;
+      --muted:#aab1c5;
+      --violet:#7c3aed;
+      --orange:#f59e0b;
+      --cyan:#06b6d4;
+      --green:#10b981;
+      --red:#ef4444;
+      --card-border: rgba(255,255,255,0.12);
+      --shadow: 0 10px 30px rgba(0,0,0,0.45);
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--text);
+      background:
+        radial-gradient(1200px 800px at 10% -10%, rgba(124,58,237,0.18), transparent 60%),
+        radial-gradient(1000px 700px at 110% 10%, rgba(37,99,235,0.18), transparent 55%),
+        radial-gradient(900px 700px at 80% 120%, rgba(6,182,212,0.16), transparent 55%),
+        linear-gradient(180deg, var(--bg-0), var(--bg-1));
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      line-height:1.6; overflow-x:hidden;
+    }
+    body::before{
+      content:""; position:fixed; inset:0; pointer-events:none; opacity:.35;
+      background-size:40px 40px;
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    }
+
+    .container{ width:min(800px,92vw); margin:0 auto; padding:48px 0 80px; }
+    header{ text-align:center; padding:40px 0 10px; }
+    .eyebrow{
+      display:inline-flex; gap:10px; align-items:center; padding:6px 12px; border-radius:999px;
+      background:linear-gradient(90deg, rgba(245,158,11,.2), rgba(251,191,36,.2));
+      color:#cfd6ff; font-family:"JetBrains Mono", monospace; font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    }
+    h1{ margin:18px 0 12px; font-size:clamp(32px,6vw,48px); line-height:1.1; font-weight:800; letter-spacing:-.02em; }
+    .sub{ color:var(--muted); font-size:clamp(14px,2.2vw,18px); max-width:600px; margin:0 auto; }
+
+    .card{
+      position:relative; background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border-radius:var(--radius); border:1px solid var(--card-border); box-shadow:var(--shadow);
+      overflow:hidden; margin-top:32px; backdrop-filter:blur(8px);
+    }
+    .card::before{
+      content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1px;
+      background:linear-gradient(135deg, rgba(245,158,11,.55), rgba(251,191,36,.55));
+      -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none; opacity:.45;
+    }
+    .card-body{ padding:32px; text-align:center; }
+
+    .workink-icon{
+      width:80px; height:80px; border-radius:50%; display:grid; place-items:center; margin:0 auto 24px;
+      background:radial-gradient(circle at 30% 30%, rgba(245,158,11,.45), rgba(251,191,36,.35));
+      box-shadow:inset 0 0 40px rgba(245,158,11,.4), 0 8px 24px rgba(251,191,36,.25);
+      color:#fff7ed; font-size:32px;
+    }
+
+    .loading{
+      display:inline-block; width:40px; height:40px; border:3px solid rgba(245,158,11,.3);
+      border-radius:50%; border-top-color:var(--orange); animation:spin 1s ease-in-out infinite;
+    }
+    @keyframes spin{ to{transform:rotate(360deg)} }
+
+    .status{ margin:20px 0; font-size:18px; font-weight:600; }
+    .status.success{ color:var(--green); }
+    .status.error{ color:var(--red); }
+    .status.pending{ color:var(--muted); }
+
+    .redirect-btn{
+      display:inline-flex; align-items:center; gap:8px; background:linear-gradient(90deg, var(--orange), #fbbf24);
+      color:white; border:none; padding:16px 32px; border-radius:12px; font-weight:700; font-size:18px; cursor:pointer;
+      transition:transform .2s ease, box-shadow .2s ease; margin-top:16px; text-decoration:none;
+    }
+    .redirect-btn:hover{ transform:translateY(-2px); box-shadow:0 12px 32px rgba(245,158,11,.4); }
+    .redirect-btn:active{ transform:translateY(0); }
+
+    .back-btn{
+      display:inline-flex; align-items:center; gap:8px; color:var(--muted); text-decoration:none;
+      font-weight:600; transition:color .2s ease;
+    }
+    .back-btn:hover{ color:var(--text); }
+
+    .info-box{
+      background:linear-gradient(135deg, rgba(245,158,11,.1), rgba(251,191,36,.1));
+      border:1px solid rgba(245,158,11,.3); border-radius:12px; padding:24px; margin:24px 0;
+    }
+    .info-box h3{ color:var(--orange); margin:0 0 12px; }
+    .info-box p{ color:var(--muted); margin:0; line-height:1.8; }
+
+    .steps{
+      background:linear-gradient(135deg, rgba(37,99,235,.1), rgba(6,182,212,.1));
+      border:1px solid rgba(37,99,235,.3); border-radius:12px; padding:24px; margin:24px 0;
+    }
+    .steps h3{ color:var(--violet); margin:0 0 12px; }
+    .steps ol{ color:var(--muted); margin:0; padding-left:20px; line-height:1.8; }
+    .steps li{ margin:8px 0; }
+
+    /* Solo mostrar en PC */
+    @media (max-width: 767px) {
+      .container {
+        display: none;
+      }
+      body::after {
+        content: "Esta función solo está disponible en PC";
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: var(--text);
+        font-size: 18px;
+        text-align: center;
+        background: rgba(0,0,0,0.8);
+        padding: 20px;
+        border-radius: 12px;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h1>Generando ruta de verificación</h1>
-    <div class="spinner"></div>
-    <p>Un momento… preparando Work.ink</p>
-    <a id="fallback" class="btn" href="#" style="display:none">Abrir verificación</a>
-    <div class="muted">Si usas bloqueadores, desactívalos temporalmente para continuar.</div>
+  <div class="container">
+    <header>
+      <div class="eyebrow">Work.ink • Verificación</div>
+      <h1>💎 Verificación Work.ink</h1>
+      <p class="sub">Completa la verificación y gana dinero mientras obtienes tu clave de Finder.</p>
+    </header>
+
+    <main>
+      <div class="card">
+        <div class="card-body">
+          <div class="workink-icon">💎</div>
+          
+          <div id="loading-container">
+            <div class="loading"></div>
+            <div id="status" class="status pending">Preparando verificación...</div>
+          </div>
+
+          <div id="redirect-container" style="display:none;">
+            <div class="info-box">
+              <h3>¡Listo para verificar!</h3>
+              <p>Serás redirigido a Work.ink para completar la verificación. Después de completarla, volverás aquí para reclamar tu clave.</p>
+            </div>
+            
+            <a href="#" id="workink-link" class="redirect-btn">
+              🔗 Ir a Work.ink
+            </a>
+            
+            <div class="steps">
+              <h3>📋 Pasos a seguir:</h3>
+              <ol>
+                <li>Haz clic en "Ir a Work.ink"</li>
+                <li>Completa la verificación en Work.ink</li>
+                <li>Gana dinero por completar la tarea</li>
+                <li>Regresa aquí para reclamar tu clave</li>
+              </ol>
+            </div>
+          </div>
+
+          <div id="error-container" style="display:none;">
+            <div class="info-box" style="background:linear-gradient(135deg, rgba(239,68,68,.1), rgba(220,38,38,.1)); border-color:rgba(239,68,68,.3);">
+              <h3 style="color:var(--red);">❌ Error</h3>
+              <p>No se pudo preparar la verificación. Inténtalo de nuevo.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div style="text-align:center; margin-top:32px;">
+      <a href="/" class="back-btn">
+        ← Volver al inicio
+      </a>
+    </div>
   </div>
 
   <script>
-    const params = new URLSearchParams(location.search);
-    const toParam = params.get("to");
-    if(!toParam){ 
-      document.querySelector("p").textContent = "Falta el destino."; 
-      throw new Error("Missing ?to"); 
+    // Obtener parámetro 'to' de la URL
+    function getUrlParameter(name) {
+      const urlParams = new URLSearchParams(window.location.search);
+      return urlParams.get(name);
     }
 
-    // URL simple de Work.ink
-    const workinkUrl = "https://workink.net/22Uy/02mzxejj";
-
-    function redirectToWorkink() {
-      try {
-        console.log("Redirecting to Work.ink:", workinkUrl);
-        window.location.href = workinkUrl;
-      } catch (e) {
-        console.error("Work.ink redirect error:", e);
-        showFallback();
-      }
+    // Verificar si es dispositivo móvil
+    function isMobile() {
+      return window.innerWidth <= 767;
     }
 
-    function showFallback() {
-      const fallbackBtn = document.getElementById("fallback");
-      fallbackBtn.href = decodeURIComponent(toParam);
-      fallbackBtn.style.display = "inline-block";
-      document.querySelector("p").textContent = "No pudimos preparar Work.ink automáticamente. Usa el botón:";
-      document.querySelector(".spinner").style.display = "none";
-    }
-
-    // Iniciar el proceso cuando el DOM esté listo
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', redirectToWorkink);
+    // Si es móvil, no mostrar nada (ya se oculta con CSS)
+    if (isMobile()) {
+      console.log('Work.ink no disponible en móvil');
     } else {
-      redirectToWorkink();
+      // Inicializar verificación
+      initWorkink();
+    }
+
+    async function initWorkink() {
+      try {
+        const to = getUrlParameter('to');
+        if (!to) {
+          throw new Error('URL de destino no encontrada');
+        }
+
+        // Simular preparación de verificación
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Mostrar botón de redirección
+        document.getElementById('loading-container').style.display = 'none';
+        document.getElementById('redirect-container').style.display = 'block';
+        
+        // Configurar enlace de Work.ink
+        const workinkLink = document.getElementById('workink-link');
+        const workinkUrl = `https://work.ink/verify?redirect=${encodeURIComponent(window.location.origin + to)}`;
+        workinkLink.href = workinkUrl;
+        
+        // Actualizar estado
+        document.getElementById('status').textContent = '¡Verificación lista!';
+        document.getElementById('status').className = 'status success';
+        
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('loading-container').style.display = 'none';
+        document.getElementById('error-container').style.display = 'block';
+        document.getElementById('status').textContent = 'Error preparando verificación';
+        document.getElementById('status').className = 'status error';
+      }
     }
   </script>
 </body>
