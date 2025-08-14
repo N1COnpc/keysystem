@@ -98,6 +98,14 @@
     .copy-btn:hover{ transform:translateY(-1px); box-shadow:0 8px 24px rgba(124,58,237,.35); }
     .copy-btn:active{ transform:translateY(0); }
 
+    .claim-btn{
+      display:inline-flex; align-items:center; gap:8px; background:linear-gradient(90deg, var(--violet), var(--cyan));
+      color:white; border:none; padding:16px 32px; border-radius:12px; font-weight:700; font-size:18px; cursor:pointer;
+      transition:transform .2s ease, box-shadow .2s ease; margin-top:16px;
+    }
+    .claim-btn:hover{ transform:translateY(-2px); box-shadow:0 12px 32px rgba(124,58,237,.4); }
+    .claim-btn:active{ transform:translateY(0); }
+
     .back-btn{
       display:inline-flex; align-items:center; gap:8px; color:var(--muted); text-decoration:none;
       font-weight:600; transition:color .2s ease;
@@ -117,6 +125,12 @@
     }
     .instructions h3{ color:var(--blue); margin:0 0 12px; }
     .instructions p{ color:var(--muted); margin:0; line-height:1.8; }
+
+    .countdown{
+      background:linear-gradient(135deg, rgba(239,68,68,.1), rgba(220,38,38,.1));
+      border:1px solid rgba(239,68,68,.3); border-radius:12px; padding:16px; margin:16px 0;
+      color:var(--red); font-weight:600; text-align:center;
+    }
   </style>
 </head>
 <body>
@@ -130,18 +144,27 @@
     <main>
       <div class="card">
         <div class="card-body">
-          <div id="loading">
+          <!-- Estado inicial: Reclamar clave -->
+          <div id="claim-container">
             <div class="loading"></div>
-            <div id="status" class="status pending">Generando tu clave...</div>
+            <div id="status" class="status pending">Verificando enlace...</div>
+            <button class="claim-btn" onclick="claimKey()" id="claim-btn" style="display:none;">
+              🔑 Reclamar Clave
+            </button>
           </div>
 
+          <!-- Estado: Clave reclamada -->
           <div id="key-container" style="display:none;">
             <div class="key-display" id="key-display">
               📋 Copiar clave
             </div>
-            <button class="copy-btn" onclick="copyKey()">
+            <button class="copy-btn" onclick="copyKey()" id="copy-btn">
               📋 Copiar clave
             </button>
+            
+            <div class="countdown" id="countdown" style="display:none;">
+              ⏰ El enlace expirará en <span id="timer">30</span> segundos
+            </div>
             
             <div class="instructions">
               <h3>📋 Instrucciones de uso</h3>
@@ -152,10 +175,11 @@
             </div>
           </div>
 
+          <!-- Estado: Error -->
           <div id="error-container" style="display:none;">
             <div class="expired">
-              <h3>❌ Error generando la clave</h3>
-              <p>No se pudo generar la clave. Por favor, intenta de nuevo.</p>
+              <h3>❌ Error reclamando la clave</h3>
+              <p>No se pudo reclamar la clave. El enlace puede haber expirado.</p>
             </div>
           </div>
         </div>
@@ -170,27 +194,56 @@
   </div>
 
   <script>
-    // Generar clave automáticamente al cargar la página
-    window.addEventListener('load', generateKey);
+    let currentKey = null;
+    let countdownInterval = null;
+    let timeLeft = 30;
 
-    async function generateKey() {
-      console.log("Generating key...");
+    // Obtener slug de la URL
+    function getSlugFromUrl() {
+      const path = window.location.pathname;
+      const match = path.match(/\/t\/([^\/]+)/);
+      return match ? match[1] : null;
+    }
+
+    // Verificar enlace al cargar
+    window.addEventListener('load', async () => {
+      const slug = getSlugFromUrl();
+      if (slug) {
+        document.getElementById('status').textContent = 'Enlace válido. Haz clic para reclamar tu clave.';
+        document.getElementById('status').className = 'status success';
+        document.getElementById('claim-btn').style.display = 'inline-flex';
+      } else {
+        showError('Enlace inválido');
+      }
+    });
+
+    async function claimKey() {
+      const slug = getSlugFromUrl();
+      if (!slug) {
+        showError('Enlace inválido');
+        return;
+      }
+
       try {
-        const response = await fetch('/api/key', {
+        document.getElementById('claim-btn').disabled = true;
+        document.getElementById('status').textContent = 'Reclamando clave...';
+        document.getElementById('status').className = 'status pending';
+
+        const response = await fetch('/api/temp/claim', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
-          }
+          },
+          body: JSON.stringify({ slug: slug })
         });
 
-        console.log("API response status:", response.status);
         const data = await response.json();
-        console.log("API response data:", data);
 
         if (response.ok && data.success) {
+          currentKey = data.key;
           showKey(data.key);
         } else {
-          showError(data.error || 'Error generando la clave');
+          showError(data.error || 'Error reclamando la clave');
         }
       } catch (error) {
         console.error('Error:', error);
@@ -200,16 +253,14 @@
 
     function showKey(key) {
       console.log("Showing key:", key);
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('status').innerHTML = '¡Clave generada exitosamente!';
-      document.getElementById('status').className = 'status success';
+      document.getElementById('claim-container').style.display = 'none';
       document.getElementById('key-display').textContent = key;
       document.getElementById('key-container').style.display = 'block';
     }
 
     function showError(message) {
       console.log("Showing error:", message);
-      document.getElementById('loading').style.display = 'none';
+      document.getElementById('claim-container').style.display = 'none';
       document.getElementById('status').innerHTML = message;
       document.getElementById('status').className = 'status error';
       document.getElementById('error-container').style.display = 'block';
@@ -219,10 +270,27 @@
       const key = document.getElementById('key-display').textContent;
       try {
         await navigator.clipboard.writeText(key);
-        const btn = document.querySelector('.copy-btn');
+        
+        // Marcar como copiada en el servidor
+        if (currentKey) {
+          await fetch('/api/temp/copied', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ key: currentKey })
+          });
+        }
+        
+        // Mostrar confirmación
+        const btn = document.querySelector('#copy-btn');
         const originalText = btn.innerHTML;
         btn.innerHTML = '✅ ¡Copiado!';
         btn.style.background = 'linear-gradient(90deg, #10b981, #059669)';
+        
+        // Iniciar countdown
+        startCountdown();
+        
         setTimeout(() => {
           btn.innerHTML = originalText;
           btn.style.background = 'linear-gradient(90deg, var(--violet), var(--cyan))';
@@ -231,6 +299,22 @@
         console.error('Error al copiar:', err);
         alert('Error al copiar la clave. Cópiala manualmente.');
       }
+    }
+
+    function startCountdown() {
+      document.getElementById('countdown').style.display = 'block';
+      timeLeft = 30;
+      
+      countdownInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer').textContent = timeLeft;
+        
+        if (timeLeft <= 0) {
+          clearInterval(countdownInterval);
+          document.getElementById('countdown').innerHTML = '⏰ Enlace expirado';
+          document.getElementById('countdown').style.background = 'linear-gradient(135deg, rgba(239,68,68,.2), rgba(220,38,38,.2))';
+        }
+      }, 1000);
     }
   </script>
 </body>

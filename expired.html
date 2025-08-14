@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Enlace Expirado — Finder</title>
+  <meta name="description" content="Este enlace ha expirado." />
+
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root{
+      --bg-0:#0b0b12;
+      --bg-1:#0e0f1a;
+      --grid:#1a1b2a;
+      --text:#e6e6ff;
+      --muted:#aab1c5;
+      --violet:#7c3aed;
+      --red:#ef4444;
+      --card-border: rgba(255,255,255,0.12);
+      --shadow: 0 10px 30px rgba(0,0,0,0.45);
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--text);
+      background:
+        radial-gradient(1200px 800px at 10% -10%, rgba(124,58,237,0.18), transparent 60%),
+        radial-gradient(1000px 700px at 110% 10%, rgba(37,99,235,0.18), transparent 55%),
+        radial-gradient(900px 700px at 80% 120%, rgba(6,182,212,0.16), transparent 55%),
+        linear-gradient(180deg, var(--bg-0), var(--bg-1));
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      line-height:1.6; overflow-x:hidden;
+    }
+    body::before{
+      content:""; position:fixed; inset:0; pointer-events:none; opacity:.35;
+      background-size:40px 40px;
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    }
+
+    .container{ width:min(600px,92vw); margin:0 auto; padding:48px 0 80px; }
+    header{ text-align:center; padding:40px 0 10px; }
+    .eyebrow{
+      display:inline-flex; gap:10px; align-items:center; padding:6px 12px; border-radius:999px;
+      background:linear-gradient(90deg, rgba(239,68,68,.2), rgba(220,38,38,.2));
+      color:#cfd6ff; font-family:"JetBrains Mono", monospace; font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    }
+    h1{ margin:18px 0 12px; font-size:clamp(32px,6vw,48px); line-height:1.1; font-weight:800; letter-spacing:-.02em; }
+    .sub{ color:var(--muted); font-size:clamp(14px,2.2vw,18px); max-width:600px; margin:0 auto; }
+
+    .card{
+      position:relative; background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border-radius:var(--radius); border:1px solid var(--card-border); box-shadow:var(--shadow);
+      overflow:hidden; margin-top:32px; backdrop-filter:blur(8px);
+    }
+    .card::before{
+      content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1px;
+      background:linear-gradient(135deg, rgba(239,68,68,.55), rgba(220,38,38,.55));
+      -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none; opacity:.45;
+    }
+    .card-body{ padding:32px; text-align:center; }
+
+    .expired-icon{
+      width:80px; height:80px; border-radius:50%; display:grid; place-items:center; margin:0 auto 24px;
+      background:radial-gradient(circle at 30% 30%, rgba(239,68,68,.45), rgba(220,38,38,.35));
+      box-shadow:inset 0 0 40px rgba(239,68,68,.4), 0 8px 24px rgba(220,38,38,.25);
+      color:#ffe8e8; font-size:32px;
+    }
+
+    .expired-message{
+      background:linear-gradient(135deg, rgba(239,68,68,.1), rgba(220,38,38,.1));
+      border:1px solid rgba(239,68,68,.3); border-radius:12px; padding:24px; margin:24px 0;
+    }
+    .expired-message h3{ color:var(--red); margin:0 0 12px; }
+    .expired-message p{ color:var(--muted); margin:0; line-height:1.8; }
+
+    .back-btn{
+      display:inline-flex; align-items:center; gap:8px; background:linear-gradient(90deg, var(--violet), var(--cyan));
+      color:white; text-decoration:none; padding:12px 24px; border-radius:8px; font-weight:600;
+      transition:transform .2s ease, box-shadow .2s ease; margin-top:16px;
+    }
+    .back-btn:hover{ transform:translateY(-1px); box-shadow:0 8px 24px rgba(124,58,237,.35); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">Enlace Expirado</div>
+      <h1>⏰ Enlace No Válido</h1>
+      <p class="sub">Este enlace temporal ha expirado o ya no es válido.</p>
+    </header>
+
+    <main>
+      <div class="card">
+        <div class="card-body">
+          <div class="expired-icon">⏰</div>
+          
+          <div class="expired-message">
+            <h3>Enlace Expirado</h3>
+            <p>Este enlace temporal ya no es válido. Los enlaces expiran después de 10 minutos o cuando la clave es copiada.</p>
+          </div>
+
+          <a href="/" class="back-btn">
+            🔑 Obtener Nueva Clave
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
