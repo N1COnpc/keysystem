@@ -170,52 +170,30 @@
   </div>
 
   <script>
-    // Obtener token de la URL (Work.ink envía el token como parámetro)
+    // Obtener slug de la URL
     const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get('token');
+    const slug = urlParams.get('slug');
 
-    if (!token) {
-      showError('No se proporcionó un token válido');
-    } else {
-      validateWorkinkToken(token);
-    }
-
-    async function validateWorkinkToken(token) {
-      try {
-        // Usar la API de validación de Work.ink
-        const response = await fetch(`https://work.ink/_api/v2/token/isValid/${token}?deleteToken=1`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        });
-
-        const data = await response.json();
-
-        if (data.valid) {
-          // Token válido, generar clave de Finder
-          generateFinderKey(token, data.info);
-        } else {
-          showError('Token inválido o expirado');
-        }
-      } catch (error) {
-        console.error('Error validando token:', error);
-        showError('Error de conexión. Inténtalo de nuevo.');
+    if (!slug) {
+      // Intentar obtener slug de la ruta si no está en query params
+      const pathSlug = window.location.pathname.split('/').pop();
+      if (pathSlug && pathSlug.length > 10) {
+        claimKey(pathSlug);
+      } else {
+        showError('No se proporcionó un slug válido');
       }
+    } else {
+      claimKey(slug);
     }
 
-    async function generateFinderKey(token, tokenInfo) {
+    async function claimKey(slug) {
       try {
-        // Generar clave usando nuestro sistema
         const response = await fetch('/api/temp/claim', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ 
-            slug: token, // Usar el token como slug
-            workinkInfo: tokenInfo 
-          })
+          body: JSON.stringify({ slug })
         });
 
         const data = await response.json();
@@ -223,10 +201,10 @@
         if (response.ok && data.ok) {
           showKey(data.key);
         } else {
-          showError(data.error || 'Error al generar la clave');
+          showError(data.error || 'Error al reclamar la clave');
         }
       } catch (error) {
-        console.error('Error generando clave:', error);
+        console.error('Error:', error);
         showError('Error de conexión. Inténtalo de nuevo.');
       }
     }
