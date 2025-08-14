@@ -16,7 +16,7 @@ function getOrigin(req: VercelRequest) {
 }
 
 /**
- * POST /api/temp/create?method=linkvertise
+ * POST /api/temp/create?method=workink
  * Crea un slug temporal con TTL y devuelve la URL /t/:slug
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -26,7 +26,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const method = (req.query.method as string) || "linkvertise";
+    const method = (req.query.method as string) || "workink";
     const slug = randomSlug();
     const now = Date.now();
     const ttlSec = 10 * 60; // 10 minutos

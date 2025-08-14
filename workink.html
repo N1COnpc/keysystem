@@ -35,17 +35,11 @@
       throw new Error("Missing ?to"); 
     }
 
-    // Tu Work.ink ID real
-    const WORKINK_ID = "22Uy";
-    
-    // Identificador simple para Work.ink (como 02mzxejj en tu ejemplo)
-    const WORKINK_LINK_ID = "02mzxejj";
+    // URL simple de Work.ink
+    const workinkUrl = "https://workink.net/22Uy/02mzxejj";
 
     function redirectToWorkink() {
       try {
-        // Work.ink con formato simple: https://workink.net/22Uy/02mzxejj
-        const workinkUrl = `https://workink.net/${WORKINK_ID}/${WORKINK_LINK_ID}`;
-        
         console.log("Redirecting to Work.ink:", workinkUrl);
         window.location.href = workinkUrl;
       } catch (e) {
