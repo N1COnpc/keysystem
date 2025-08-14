@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Finder — Consigue tu clave</title>
-  <meta name="description" content="Consigue tu clave de Finder usando Linkvertise. Flujo seguro con enlaces temporales y entrega única." />
+  <meta name="description" content="Consigue tu clave de Finder usando Work.ink. Flujo seguro con enlaces temporales y entrega única." />
 
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
 
@@ -112,25 +112,25 @@
 <body>
   <div class="container">
     <header>
-      <div class="eyebrow">Método activo • Linkvertise</div>
+      <div class="eyebrow">Método activo • Work.ink</div>
       <h1>Consigue tu <span class="h1-accent">Clave Finder</span></h1>
-      <p class="sub">Flujo seguro: creamos un enlace temporal, pasas por Linkvertise y recibes tu clave única.</p>
+      <p class="sub">Flujo seguro: creamos un enlace temporal, pasas por Work.ink y recibes tu clave única.</p>
     </header>
 
     <main class="grid" role="list">
-      <article class="card" role="listitem" aria-labelledby="title-linkvertise">
+      <article class="card" role="listitem" aria-labelledby="title-workink">
         <div class="badge">Recomendado</div>
         <div class="card-body">
           <div class="icon" aria-hidden="true">🔗</div>
-          <h3 id="title-linkvertise">Linkvertise</h3>
+          <h3 id="title-workink">Work.ink</h3>
           <ul>
             <li><span class="dot" aria-hidden="true"></span>Acceso por 24 horas</li>
             <li><span class="dot" aria-hidden="true"></span>100% gratuito</li>
-            <li><span class="dot" aria-hidden="true"></span>2 checkpoints rápidos</li>
+            <li><span class="dot" aria-hidden="true"></span>Solo para PC</li>
           </ul>
         </div>
         <div class="card-footer">
-          <button class="cta" onclick="openMethod()">Obtener clave con Linkvertise</button>
+          <button class="cta" onclick="openMethod()">Obtener clave con Work.ink</button>
           <div class="note">Al continuar, crearemos un enlace temporal válido por 10 minutos.</div>
         </div>
       </article>
@@ -146,11 +146,11 @@
 
     async function openMethod(){
       try {
-        const r = await fetch("/api/temp/create?method=linkvertise", { method: "POST" });
+        const r = await fetch("/api/temp/create?method=workink", { method: "POST" });
         if (!r.ok) throw new Error("No se pudo crear el enlace temporal");
         const data = await r.json();
         const to = encodeURIComponent(data.to);
-        window.location.href = `/lv.html?to=${to}`;
+        window.location.href = `/workink.html?to=${to}`;
       } catch (e) {
         console.error(e);
         alert("Error creando el enlace temporal. Inténtalo de nuevo.");

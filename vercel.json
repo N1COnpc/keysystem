@@ -1,6 +1,8 @@
 {
   "rewrites": [
-    { "source": "/t/:slug", "destination": "/t.html?slug=:slug" }
+    { "source": "/t/:slug", "destination": "/t.html?slug=:slug" },
+    { "source": "/t", "destination": "/index.html" },
+    { "source": "/workink", "destination": "/workink.html" }
   ],
   "buildCommand": "echo 'No build required for static files'",
   "outputDirectory": "."
