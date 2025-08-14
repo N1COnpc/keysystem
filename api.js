@@ -46,16 +46,19 @@ app.use((req, res, next) => {
   const allowedOrigins = [
     'http://localhost:3000',
     'https://keysystem-fyrn-rnvc22b7e-nicos-projects-d7cc07a3.vercel.app',
+    'https://keysystem-fyrn-dim9dalgp-nicos-projects-d7cc07a3.vercel.app',
     'https://keysystem.vercel.app'
   ];
   
-  if (origin && !allowedOrigins.includes(origin)) {
-    return res.status(403).json({
-      error: "Origen no permitido"
-    });
+  // Permitir cualquier origen de Vercel para desarrollo
+  if (origin && origin.includes('vercel.app')) {
+    res.header('Access-Control-Allow-Origin', origin);
+  } else if (origin && allowedOrigins.includes(origin)) {
+    res.header('Access-Control-Allow-Origin', origin);
+  } else {
+    res.header('Access-Control-Allow-Origin', '*');
   }
   
-  res.header('Access-Control-Allow-Origin', origin || '*');
   res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   
