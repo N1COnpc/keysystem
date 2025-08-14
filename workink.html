@@ -35,16 +35,16 @@
       throw new Error("Missing ?to"); 
     }
 
-    // Tu Work.ink ID real (usando workink.net)
+    // Tu Work.ink ID real
     const WORKINK_ID = "22Uy";
-
-    // Usar la URL de destino original (nuestra página de claim)
-    const destinationUrl = decodeURIComponent(toParam);
+    
+    // Identificador simple para Work.ink (como 02mzxejj en tu ejemplo)
+    const WORKINK_LINK_ID = "02mzxejj";
 
     function redirectToWorkink() {
       try {
-        // Work.ink con la URL correcta (workink.net)
-        const workinkUrl = `https://workink.net/${WORKINK_ID}/${encodeURIComponent(destinationUrl)}`;
+        // Work.ink con formato simple: https://workink.net/22Uy/02mzxejj
+        const workinkUrl = `https://workink.net/${WORKINK_ID}/${WORKINK_LINK_ID}`;
         
         console.log("Redirecting to Work.ink:", workinkUrl);
         window.location.href = workinkUrl;
@@ -56,7 +56,7 @@
 
     function showFallback() {
       const fallbackBtn = document.getElementById("fallback");
-      fallbackBtn.href = destinationUrl;
+      fallbackBtn.href = decodeURIComponent(toParam);
       fallbackBtn.style.display = "inline-block";
       document.querySelector("p").textContent = "No pudimos preparar Work.ink automáticamente. Usa el botón:";
       document.querySelector(".spinner").style.display = "none";
