@@ -241,6 +241,7 @@ app.post('/api/temp/create', async (req, res) => {
     // Si es método workink, crear enlace de Work.ink
     if (method === 'workink') {
       console.log('💎 Iniciando creación de enlace Work.ink...');
+      console.log('🔗 Enlace temporal creado:', to);
       const workinkResult = await createWorkinkLink(to);
       console.log('📊 Resultado Work.ink:', workinkResult);
       
